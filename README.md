@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Asset Tracker
 
-## Getting Started
+Personal net worth / asset tracker. Replaces a manually-maintained Excel
+sheet with a small dashboard: live-ish crypto/stock prices where available,
+manual entry for everything else (bonds, cash), monthly update flow, and
+history/growth charts.
 
-First, run the development server:
+## Stack
+
+Next.js (App Router) + Tailwind + shadcn/ui (Base UI under the hood) +
+Recharts, Prisma + Postgres, single-password auth via a signed cookie.
+
+## Setup
+
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
+2. Get a Postgres database. Easiest free option: [Neon](https://neon.tech) —
+   create a project, copy the connection string it gives you (any other
+   Postgres works too: Supabase, Railway, a local install...).
+3. Copy the env template and fill it in:
+   ```bash
+   cp .env.example .env
+   ```
+   - `DATABASE_URL` — the connection string from step 2
+   - `APP_PASSWORD` — pick a password; this is single-user, there's no signup
+   - `SESSION_SECRET` — a random string, e.g. `openssl rand -base64 32`
+4. Create the tables and start the app:
+   ```bash
+   npx prisma migrate deploy
+   npm run dev
+   ```
+5. Open `http://localhost:3000`, log in with `APP_PASSWORD`, and add your
+   first asset from **Kelola aset** — the dashboard is empty until you do.
+
+## Testing
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm run test    # unit tests for the money/allocation/P&L math (src/lib/asset-value.ts)
+npm run build   # type-checks + production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Deploying
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Push this repo to GitHub and import it on [Vercel](https://vercel.com/new).
+2. Set `DATABASE_URL`, `APP_PASSWORD`, and `SESSION_SECRET` as environment
+   variables on Vercel (fresh, strong values — don't reuse local dev ones).
+3. Run `npx prisma migrate deploy` against the production `DATABASE_URL`
+   before the first real visit (locally with `DATABASE_URL` pointed at prod,
+   or as a Vercel build step).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Using a local Postgres instead of Neon
 
-## Learn More
+Point `DATABASE_URL` at any Postgres, e.g. a native install:
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+psql -U postgres -c "CREATE DATABASE asset_tracker;"
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+then set `DATABASE_URL="postgresql://postgres@localhost:5432/asset_tracker"`
+(adjust user/port as needed) and run the migrate/dev steps above. Avoid
+`npx prisma dev` (Prisma's local sandbox) — it's SQLite-backed under the
+hood and was flaky under this app's concurrent dashboard queries.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Notes on price fetching
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Crypto uses CoinGecko (asset `ticker` = a CoinGecko coin id, e.g. `bitcoin`).
+- Stocks/ETFs use the unofficial Yahoo Finance chart endpoint (asset
+  `ticker` = e.g. `BBCA.JK`). This is unofficial and can be delayed or
+  rate-limited; if a fetch fails the app falls back to the asset's last
+  stored price automatically.
+- Anything with `priceSource = manual` (bonds, cash, wallets) is only ever
+  updated by hand on the Update bulanan page.
+- The dashboard's holdings sparkline/change% uses a second, separate
+  historical-price fetch (`fetchSparklines` in `src/lib/prices`) — CoinGecko
+  `market_chart` for crypto, Yahoo chart `range=5d` for stocks. Manual assets
+  have no ticker so they simply show no sparkline.
+- Total net worth's USD figure uses a live USD/IDR rate from
+  [Frankfurter](https://frankfurter.dev) (`src/lib/prices/fx.ts`).

@@ -1,0 +1,51 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Asset {
+  id          String   @id @default(cuid())
+  category    String
+  name        String
+  location    String
+  ticker      String?
+  priceSource String // "manual" | "api"
+  qty         Float
+  manualPrice Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([category])
+}
+
+model ContributionEntry {
+  id       String   @id @default(cuid())
+  category String
+  amount   Float
+  note     String?
+  date     DateTime @default(now())
+
+  @@index([category])
+}
+
+model NetWorthSnapshot {
+  id         String   @id @default(cuid())
+  date       DateTime @default(now())
+  totalValue Float
+  breakdown  Json
+  note       String?
+}
+
+model Goal {
+  id           String @id @default(cuid())
+  targetAmount Float
+}

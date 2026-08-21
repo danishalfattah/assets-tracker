@@ -13,7 +13,7 @@ import {
 import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatIDR, formatPercent, formatQty, formatUSD } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Sparkline } from "./dashboard-charts";
+import { Sparkline } from "./sparkline";
 import type { ResolvedAsset } from "@/lib/asset-value";
 
 export function HoldingsTable({

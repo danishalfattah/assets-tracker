@@ -13,6 +13,8 @@ import {
 } from "@/components/ui/table";
 import { formatIDR, formatPercent } from "@/lib/format";
 import { monthOverMonthChange } from "@/lib/asset-value";
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { deleteContribution, deleteSnapshot } from "./actions";
 
 export default async function HistoryPage() {
   const [snapshots, contributions] = await Promise.all([
@@ -44,6 +46,7 @@ export default async function HistoryPage() {
                 <TableHead className="text-right">Total net worth</TableHead>
                 <TableHead className="text-right">Perubahan</TableHead>
                 <TableHead>Catatan</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -75,12 +78,19 @@ export default async function HistoryPage() {
                     <TableCell className="text-muted-foreground">
                       {snap.note ?? "-"}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <form action={deleteSnapshot.bind(null, snap.id)}>
+                        <ConfirmDeleteButton
+                          confirmMessage={`Hapus snapshot ${format(snap.date, "d MMMM yyyy", { locale: idLocale })}? Aksi ini gak bisa dibatalin.`}
+                        />
+                      </form>
+                    </TableCell>
                   </TableRow>
                 );
               })}
               {snapshots.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     Belum ada snapshot. Isi Update bulanan buat mulai.
                   </TableCell>
                 </TableRow>
@@ -104,6 +114,7 @@ export default async function HistoryPage() {
                 <TableHead>Kategori</TableHead>
                 <TableHead className="text-right">Jumlah</TableHead>
                 <TableHead>Catatan</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -123,11 +134,18 @@ export default async function HistoryPage() {
                   <TableCell className="text-muted-foreground">
                     {entry.note ?? "-"}
                   </TableCell>
+                  <TableCell className="text-right">
+                    <form action={deleteContribution.bind(null, entry.id)}>
+                      <ConfirmDeleteButton
+                        confirmMessage={`Hapus kontribusi ${entry.category} sejumlah ${formatIDR(entry.amount)}? Aksi ini gak bisa dibatalin.`}
+                      />
+                    </form>
+                  </TableCell>
                 </TableRow>
               ))}
               {contributions.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">
                     Belum ada kontribusi tercatat.
                   </TableCell>
                 </TableRow>

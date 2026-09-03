@@ -24,6 +24,8 @@ import { AllocationDonutLazy } from "./allocation-donut-lazy";
 import { HoldingsTable } from "./holdings-table";
 import { CATEGORY_COLORS } from "./chart-colors";
 import { cn } from "@/lib/utils";
+import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
+import { deleteContributionsByCategory } from "./history/actions";
 
 export async function DashboardContent() {
   const { assets, totals, total, allocation } = await getResolvedAssets({
@@ -163,6 +165,7 @@ export async function DashboardContent() {
                 <TableHead className="text-right">Nilai sekarang</TableHead>
                 <TableHead className="text-right">Selisih</TableHead>
                 <TableHead className="text-right">Persentase</TableHead>
+                <TableHead className="text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -201,6 +204,13 @@ export async function DashboardContent() {
                       )}
                     >
                       {formatPercent(row.gainPercent)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <form action={deleteContributionsByCategory.bind(null, row.category)}>
+                        <ConfirmDeleteButton
+                          confirmMessage={`Hapus semua kontribusi kategori "${row.category}" (total top-up ${formatIDR(row.contributed)})? Aksi ini gak bisa dibatalin.`}
+                        />
+                      </form>
                     </TableCell>
                   </TableRow>
                 );

@@ -1,8 +1,6 @@
 "use client";
 
-// Plain SVG, no charting library — kept out of dashboard-charts.tsx on
-// purpose so holdings-table.tsx doesn't have to pull in recharts just for
-// this.
+// Plain SVG, no charting library.
 export function Sparkline({
   data,
   positive,

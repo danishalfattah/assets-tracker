@@ -8,6 +8,16 @@ export function formatIDR(value: number) {
   return rupiah.format(Math.round(value));
 }
 
+const rupiahCompact = new Intl.NumberFormat("id-ID", {
+  notation: "compact",
+  maximumFractionDigits: 1,
+});
+
+/** Short axis-label form, e.g. "Rp 24,1 jt". */
+export function formatIDRCompact(value: number) {
+  return `Rp ${rupiahCompact.format(value)}`;
+}
+
 export function formatPercent(value: number, digits = 1) {
   return `${value >= 0 ? "+" : ""}${value.toFixed(digits)}%`;
 }

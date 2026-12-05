@@ -15,12 +15,23 @@ import { formatIDR, formatPercent } from "@/lib/format";
 import { monthOverMonthChange } from "@/lib/asset-value";
 import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteContribution, deleteSnapshot } from "./actions";
+import { EditContributionDialog } from "./edit-contribution-dialog";
 
 export default async function HistoryPage() {
-  const [snapshots, contributions] = await Promise.all([
-    prisma.netWorthSnapshot.findMany({ orderBy: { date: "desc" } }),
+  const [snapshots, contributions, assetCategories] = await Promise.all([
+    prisma.netWorthSnapshot.findMany({
+      orderBy: { date: "desc" },
+      select: { id: true, date: true, totalValue: true, note: true },
+    }),
     prisma.contributionEntry.findMany({ orderBy: { date: "desc" } }),
+    prisma.asset.findMany({ distinct: ["category"], select: { category: true } }),
   ]);
+  const categories = [
+    ...new Set([
+      ...assetCategories.map((a) => a.category),
+      ...contributions.map((c) => c.category),
+    ]),
+  ].sort();
 
   return (
     <div className="flex flex-col gap-6">
@@ -135,11 +146,14 @@ export default async function HistoryPage() {
                     {entry.note ?? "-"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <form action={deleteContribution.bind(null, entry.id)}>
-                      <ConfirmDeleteButton
-                        confirmMessage={`Hapus kontribusi ${entry.category} sejumlah ${formatIDR(entry.amount)}? Aksi ini gak bisa dibatalin.`}
-                      />
-                    </form>
+                    <div className="flex justify-end gap-1">
+                      <EditContributionDialog entry={entry} categories={categories} />
+                      <form action={deleteContribution.bind(null, entry.id)}>
+                        <ConfirmDeleteButton
+                          confirmMessage={`Hapus kontribusi ${entry.category} sejumlah ${formatIDR(entry.amount)}? Aksi ini gak bisa dibatalin.`}
+                        />
+                      </form>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}

@@ -8,7 +8,6 @@ import {
 } from "@/lib/prices";
 import {
   allocationPercent,
-  categoryPnL,
   categoryTotals,
   grandTotal,
   resolveAssets,
@@ -58,13 +57,11 @@ export async function getContributedByCategory(): Promise<
   return result;
 }
 
-export async function getCategoryPnL(totals: Record<string, number>) {
-  const contributed = await getContributedByCategory();
-  return categoryPnL(totals, contributed);
-}
-
 export async function getPreviousSnapshot() {
-  return prisma.netWorthSnapshot.findFirst({ orderBy: { date: "desc" } });
+  return prisma.netWorthSnapshot.findFirst({
+    orderBy: { date: "desc" },
+    select: { date: true, totalValue: true },
+  });
 }
 
 export async function getGoal() {

@@ -8,7 +8,7 @@ history/growth charts.
 ## Stack
 
 Next.js (App Router) + Tailwind + shadcn/ui (Base UI under the hood) +
-Recharts, Prisma + Postgres, single-password auth via a signed cookie.
+Prisma + Postgres, single-password auth via a signed cookie.
 
 ## Setup
 

@@ -12,15 +12,15 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
-  getCategoryPnL,
+  getContributedByCategory,
   getGoal,
   getPreviousSnapshot,
   getResolvedAssets,
   getUsdIdrRate,
 } from "@/lib/data";
-import { monthOverMonthChange } from "@/lib/asset-value";
+import { categoryPnL, monthOverMonthChange } from "@/lib/asset-value";
 import { formatIDR, formatPercent, formatUSD } from "@/lib/format";
-import { AllocationDonutLazy } from "./allocation-donut-lazy";
+import { AllocationDonut } from "./allocation-donut";
 import { HoldingsTable } from "./holdings-table";
 import { CATEGORY_COLORS } from "./chart-colors";
 import { cn } from "@/lib/utils";
@@ -28,17 +28,18 @@ import { ConfirmDeleteButton } from "@/components/confirm-delete-button";
 import { deleteContributionsByCategory } from "./history/actions";
 
 export async function DashboardContent() {
-  const { assets, totals, total, allocation } = await getResolvedAssets({
-    withSparklines: true,
-    withUsdPreview: true,
-  });
-  const [previousSnapshot, goal, usdRate] = await Promise.all([
-    getPreviousSnapshot(),
-    getGoal(),
-    getUsdIdrRate(),
-  ]);
+  // Everything in one round: none of these depend on each other, so awaiting
+  // them one after another just stacked DB + price-API latency.
+  const [{ assets, totals, total, allocation }, previousSnapshot, goal, usdRate, contributed] =
+    await Promise.all([
+      getResolvedAssets({ withSparklines: true, withUsdPreview: true }),
+      getPreviousSnapshot(),
+      getGoal(),
+      getUsdIdrRate(),
+      getContributedByCategory(),
+    ]);
   const totalUsd = usdRate ? total / usdRate : null;
-  const pnl = (await getCategoryPnL(totals)).filter((row) => row.contributed > 0);
+  const pnl = categoryPnL(totals, contributed).filter((row) => row.contributed > 0);
 
   const previousTotal = previousSnapshot?.totalValue ?? total;
   const mom = monthOverMonthChange(previousTotal, total);
@@ -143,7 +144,7 @@ export async function DashboardContent() {
         </CardHeader>
         <CardContent>
           {allocationData.length > 0 ? (
-            <AllocationDonutLazy data={allocationData} />
+            <AllocationDonut data={allocationData} />
           ) : (
             <p className="text-sm text-muted-foreground">Belum ada aset.</p>
           )}

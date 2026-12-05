@@ -1,6 +1,8 @@
 import "server-only";
 
-/** CoinGecko coin ids, e.g. "bitcoin", "ethereum". Fetches IDR prices in one batched call. */
+/** CoinGecko coin ids, e.g. "bitcoin", "ethereum". Fetches IDR prices in one batched call.
+ * The IDR and USD helpers deliberately request the exact same URL (both
+ * currencies), so Next's fetch memoization/cache turns them into one call. */
 export async function fetchCryptoPricesIDR(
   coinIds: string[]
 ): Promise<Record<string, number>> {
@@ -8,7 +10,7 @@ export async function fetchCryptoPricesIDR(
 
   const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(
     coinIds.join(",")
-  )}&vs_currencies=idr`;
+  )}&vs_currencies=idr,usd`;
 
   try {
     const res = await fetch(url, { next: { revalidate: 60 } });
@@ -33,7 +35,7 @@ export async function fetchCryptoPricesUSD(
 
   const url = `https://api.coingecko.com/api/v3/simple/price?ids=${encodeURIComponent(
     coinIds.join(",")
-  )}&vs_currencies=usd`;
+  )}&vs_currencies=idr,usd`;
 
   try {
     const res = await fetch(url, { next: { revalidate: 60 } });
